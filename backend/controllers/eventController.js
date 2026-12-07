@@ -267,6 +267,8 @@ module.exports = {
     getEvent,
     createEvent,
     deleteEvent,
+    updateEvent,
+    joinEvent,
     approveEvent,
     forAdmin1,
 }

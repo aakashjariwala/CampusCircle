@@ -6,3 +6,5 @@
 ./frontend/.env
 ./backend/node_modules
 node_modules
+# Shipshape working files
+.shipshape/

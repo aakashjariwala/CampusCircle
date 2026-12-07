@@ -21,7 +21,7 @@ const EventForm = ({ onAddEvent, circleId }) => {
   const [clickedLocation, setClickedLocation] = useState(null);
 
   useEffect(() => {
-    mapboxgl.accessToken = 'pk.eyJ1Ijoib3VvdGVybyIsImEiOiJjbHByazhzc2IwMGt4MmtvNmRzbWJqOXVvIn0.RJRdRiC_gkuahLAsrkbDFA';
+    mapboxgl.accessToken = process.env.REACT_APP_MAPBOX_TOKEN;
 
     const map = new mapboxgl.Map({
       container: 'map',
@@ -98,24 +98,6 @@ const EventForm = ({ onAddEvent, circleId }) => {
         participants: null,
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        if (!user) {
-            setError("You must be logged in");
-            return;
-        }
-
-        const eventDetails = {
-            title,
-            description,
-            date: eventDate,
-            approved: false,
-            time,
-            location,
-            circle_id: circleId,
-            participants: null,
-        };
 
         console.log(eventDetails)
         
