@@ -77,6 +77,6 @@ flowchart LR
 
 ## Team
 
-Built in fall 2023 by [Orlando Otero](https://github.com/OrlandoOtero02), Rudis Sprenne, Jooheon Lee, amritavivek and Aakash Jariwala. The original repo is [OrlandoOtero02/CampusCircle](https://github.com/OrlandoOtero02/CampusCircle).
+Built in fall 2023 by [Orlando Otero](https://github.com/OrlandoOtero02), Rudis Sprenne, Jooheon Lee, Amrita Vivek and Aakash Jariwala. The original repo is [OrlandoOtero02/CampusCircle](https://github.com/OrlandoOtero02/CampusCircle).
 
 I built the profile and settings pages (editing a profile, interests, dark mode, DM preferences) and the inbox with direct messages.
