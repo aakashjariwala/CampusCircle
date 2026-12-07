@@ -8,7 +8,6 @@ const {
     deleteEvent,
     updateEvent,
     joinEvent,
-    leaveEvent,
     approveEvent,
     forAdmin1,
     
@@ -38,7 +37,6 @@ router.patch('/u', updateEvent)
 
 router.patch('/add/:eventId', joinEvent)
 
-router.patch('/leave/:id', leaveEvent)
 
 
 router.patch('/approveEvent/:eventId', approveEvent)

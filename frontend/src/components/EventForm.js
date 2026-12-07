@@ -98,24 +98,6 @@ const EventForm = ({ onAddEvent, circleId }) => {
         participants: null,
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        if (!user) {
-            setError("You must be logged in");
-            return;
-        }
-
-        const eventDetails = {
-            title,
-            description,
-            date: eventDate,
-            approved: false,
-            time,
-            location,
-            circle_id: circleId,
-            participants: null,
-        };
 
         console.log(eventDetails)
         
