@@ -98,7 +98,7 @@ const Map = () => {
   useEffect(() => {
     // Set your Mapbox access token here
     mapboxgl.accessToken =
-      'pk.eyJ1Ijoib3VvdGVybyIsImEiOiJjbHByazhzc2IwMGt4MmtvNmRzbWJqOXVvIn0.RJRdRiC_gkuahLAsrkbDFA';
+      process.env.REACT_APP_MAPBOX_TOKEN;
 
     // Create a new map instance
     const map = new mapboxgl.Map({

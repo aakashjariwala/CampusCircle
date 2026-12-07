@@ -5,7 +5,7 @@
 //   const [clickedLocation, setClickedLocation] = useState(null);
 
 //   useEffect(() => {
-//     mapboxgl.accessToken = 'pk.eyJ1Ijoib3VvdGVybyIsImEiOiJjbHByazhzc2IwMGt4MmtvNmRzbWJqOXVvIn0.RJRdRiC_gkuahLAsrkbDFA';
+//     mapboxgl.accessToken = process.env.REACT_APP_MAPBOX_TOKEN;
 
 //     const map = new mapboxgl.Map({
 //       container: 'map',
@@ -71,7 +71,7 @@ import mapboxgl from 'mapbox-gl';
 
 const ClickMap = ({ onLocationClick }) => {
   useEffect(() => {
-    mapboxgl.accessToken = 'pk.eyJ1Ijoib3VvdGVybyIsImEiOiJjbHByazhzc2IwMGt4MmtvNmRzbWJqOXVvIn0.RJRdRiC_gkuahLAsrkbDFA';
+    mapboxgl.accessToken = process.env.REACT_APP_MAPBOX_TOKEN;
 
     const map = new mapboxgl.Map({
       container: 'map',
