@@ -55,7 +55,7 @@ To use a real database, copy `backend/.env.example` to `backend/.env`, fill it i
 | `PORT` | API port (the frontend proxies to 4000) |
 | `SECRET` | Signs the login JWTs |
 
-The map uses a Mapbox access token written into `Map.js`, `EventForm.js` and `ClickMap.js`. It belongs to the original team and may no longer work, so swap in your own to see the map.
+The map needs a Mapbox access token (free at mapbox.com). Copy `frontend/.env.example` to `frontend/.env` and set `REACT_APP_MAPBOX_TOKEN` before `npm start`. Everything else works without it.
 
 ## How it works
 
