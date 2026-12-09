@@ -1,4 +1,4 @@
-import { createContext, useReducer, useEffect } from 'react'
+import { createContext, useReducer } from 'react'
 
 export const AuthContext = createContext()
 
@@ -14,19 +14,15 @@ export const authReducer = (state, action) => {
 }
 
 export const AuthContextProvider = ({ children }) => {
-    const [state, dispatch] = useReducer(authReducer, {
-        user: null
-    })
-
-    useEffect(() => {
-        const user = JSON.parse(localStorage.getItem('user'))
-
-        if (user) {
-            dispatch({type: 'LOGIN', payload: user})
+    // Read the saved login before the first render, so a reload or a direct link to a page
+    // doesn't redirect to the home page while the user is still loading.
+    const [state, dispatch] = useReducer(authReducer, null, () => {
+        try {
+            return { user: JSON.parse(localStorage.getItem('user')) }
+        } catch {
+            return { user: null }
         }
-    }, [])
-
-    console.log('AuthContext state: ', state)
+    })
 
     return (
         <AuthContext.Provider value={{...state, dispatch}}>

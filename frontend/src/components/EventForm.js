@@ -1,14 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { useAuthContext } from "../hooks/useAuthContext";
+import { hasMapboxToken } from './MapPlaceholder';
 
-//maybe comment out
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Button from '@mui/material/Button';
 
 
-const EventForm = ({ onAddEvent, circleId }) => {
+const EventForm = ({ onAddEvent, circleId, onCreated }) => {
     const { user } = useAuthContext();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -18,9 +16,9 @@ const EventForm = ({ onAddEvent, circleId }) => {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState("");
   const [emptyFields, setEmptyFields] = useState([]);
-  const [clickedLocation, setClickedLocation] = useState(null);
 
   useEffect(() => {
+    if (!hasMapboxToken) return;
     mapboxgl.accessToken = process.env.REACT_APP_MAPBOX_TOKEN;
 
     const map = new mapboxgl.Map({
@@ -53,7 +51,6 @@ const EventForm = ({ onAddEvent, circleId }) => {
     // Event listener for map click
     map.on('click', (e) => {
       const { lng, lat } = e.lngLat;
-      setClickedLocation({ lng, lat });
 
       // Update the input box with coordinates
       setLocation(`${lng.toFixed(6)}, ${lat.toFixed(6)}`);
@@ -99,11 +96,9 @@ const EventForm = ({ onAddEvent, circleId }) => {
     };
 
 
-        console.log(eventDetails)
         
 
 
-        console.log("hi")
         // Replace '/api/events' with your actual endpoint
         const response = await fetch("/api/events/", {
             method: "POST",
@@ -115,71 +110,55 @@ const EventForm = ({ onAddEvent, circleId }) => {
         });
 
         const json = await response.json();
-        console.log(circleId)
         if (!response.ok) {
             setError(json.error || "An error occurred");
             setEmptyFields(json.emptyFields || []);
             setSuccess(""); // Clear any previous success message
         } else {
-            console.log("in event form")
             setTitle("");
             setDescription("");
             setEventDate("");
             setTime("");
             setLocation("");
             setError(null);
-            setSuccess("Event created successfully!");
+            setSuccess(isOwnerApproved(json) ? "Event added." : "Event sent to the circle owner for approval.");
+            onCreated?.();
             setEmptyFields([]);
-            console.log("New event added", json);
         }
     };
 
 
-  const buttonColor = '#0988d0';
+  const isOwnerApproved = (event) => Boolean(event?.approved);
 
   return (
-    <form className="create-event" onSubmit={handleSubmit}>
-      <h3>Create a New Event</h3>
+    <form className="card" onSubmit={handleSubmit}>
+      <h3>Plan an event</h3>
 
-      <label>Event Title:</label>
-      <input
-        type="text"
-        onChange={handleTitleChange}
-        value={title}
-        className={emptyFields.includes("title") ? "error" : ""}
-      />
+      <label htmlFor="event-title">Title</label>
+      <input id="event-title" type="text" placeholder="e.g. Pickup game" onChange={handleTitleChange} value={title}
+        className={emptyFields.includes("title") ? "error" : ""} />
 
-      <label>Description:</label>
-      <input
-        type="text"
-        onChange={handleDescriptionChange}
-        value={description}
-        className={emptyFields.includes("description") ? "error" : ""}
-      />
+      <label htmlFor="event-description">Details</label>
+      <input id="event-description" type="text" placeholder="What to bring, who it's for" onChange={handleDescriptionChange}
+        value={description} className={emptyFields.includes("description") ? "error" : ""} />
 
-      <label>Date:</label>
-      <input
-        type="date"
-        onChange={(e) => setEventDate(e.target.value)}
-        value={eventDate}
-      />
+      <div className="form-grid">
+        <div>
+          <label htmlFor="event-date">Date</label>
+          <input id="event-date" type="date" onChange={(e) => setEventDate(e.target.value)} value={eventDate} />
+        </div>
+        <div>
+          <label htmlFor="event-time">Time</label>
+          <input id="event-time" type="time" onChange={(e) => setTime(e.target.value)} value={time} />
+        </div>
+      </div>
 
-      <label>Time:</label>
-      <input
-        type="time"
-        onChange={(e) => setTime(e.target.value)}
-        value={time}
-      />
+      <label htmlFor="event-location">Where</label>
+      <input id="event-location" type="text" placeholder={hasMapboxToken ? "Type a place or click the map" : "Type a place"}
+        onChange={(e) => setLocation(e.target.value)} value={location} />
 
-      <label>Location:</label>
-      <input
-        type="text"
-        onChange={(e) => setLocation(e.target.value)}
-        value={location}
-      />
-
-      <div id="map" style={{ width: '50%', height: '350px' }} />
-      <button style={{ backgroundColor: buttonColor }}>Add Event</button>
+      {hasMapboxToken ? <div id="map" style={{ width: '100%', height: '300px', marginBottom: 16 }} /> : null}
+      <Button type="submit" variant="contained">Add event</Button>
       {error && <div className="error">{error}</div>}
       {success && <div className="success">{success}</div>}
     </form>

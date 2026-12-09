@@ -1,109 +1,60 @@
-import { useAuthContext } from "../hooks/useAuthContext"
-import formatDistanceToNow from 'date-fns/formatDistanceToNow'
-import { useCircleContext } from "../hooks/useCircleContext"
-import Button from '@mui/material/Button'
-import { useState } from "react"
-import { 
-Navigate,
-Link, 
-} from "react-router-dom"
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import Button from '@mui/material/Button';
+import format from 'date-fns/format';
+import { useAuthContext } from '../hooks/useAuthContext';
+import { useCircleContext } from '../hooks/useCircleContext';
+import { circleColor } from './circleColor';
 
 const CircleDetails = ({ circle, joined }) => {
-    const { dispatch } = useCircleContext()
-    const { user } = useAuthContext()
-    const [error, setError] = useState(null)
-    
-    const isOwner = circle.user_id === user._id;
+  const { dispatch } = useCircleContext();
+  const { user } = useAuthContext();
+  const [busy, setBusy] = useState(false);
+  const isOwner = circle.user_id === user._id;
 
-    const handleDelete = async () => {
-        const response = await fetch('/api/circles/' + circle._id, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${user.token}`
-            }
-        })
+  // Join, leave and delete all take the circle off the current list, so the page updates right away.
+  const act = async (url, method) => {
+    setBusy(true);
+    const response = await fetch(url, { method, headers: { Authorization: `Bearer ${user.token}` } });
+    setBusy(false);
+    if (response.ok) dispatch({ type: 'DELETE_CIRCLE', payload: circle });
+  };
 
-        const json = await response.json()
+  const handleDelete = () => {
+    if (window.confirm(`Delete "${circle.title}" for everyone?`)) act('/api/circles/' + circle._id, 'DELETE');
+  };
 
-        if (response.ok) {
-           dispatch({type: 'DELETE_CIRCLE', payload: json})
-           console.log(json)
-        }
-    }
-
-    const handleJoin = async() => {
-        console.log(user.email)
-      
-        if (!user) {
-            setError('You must be logged in')
-            return
-        }
-        const response = await fetch('/api/circles/add/' + circle._id, {
-            method: 'PATCH',
-            headers: {
-                'Authorization': `Bearer ${user.token}`
-            }
-        })
-        
-        const json = await response.json()
-
-        if (response.ok) {
-            console.log(json)
-        }
-    }
-
-    const handleLeave = async () => {
-        if (!user) {
-            setError('You must be logged in')
-            return
-        }
-        const response = await fetch('/api/circles/leave/' + circle._id, {
-            method: 'PATCH',
-            headers: {
-                'Authorization': `Bearer ${user.token}`
-            }
-        })
-        
-        const json = await response.json()
-
-        if (response.ok) {
-            console.log(json)
-        }
-    }
-
-    const handleOpen = () => {
-        if (joined) {
-            console.log("\n How did you get here? \n")
-        }
-    }
-
-    const [owner, setOwner] = useState(false);
-
-    if (circle.user_id == user.id) {
-        setOwner(true);
-    }
-
-    // Determine the text color based on the theme (light or dark)
-    const textColor = document.body.className === "dark" ? "black" : "black";
-
-    return(
-        <div className="circle-details">
-            {joined ?
-            <Link to={`/circle/${circle._id}`} style={{ textDecoration: 'none' }}>
-                <h4 style={{ color: textColor }}>{circle.title}</h4>
-                <p>Description: {circle.description}</p>
-                <p>Members: {circle.members.length}</p>
-                <p style={{ marginBottom: 10 }}>{formatDistanceToNow(new Date(circle.createdAt), { addSuffix: true })}</p>
-            </Link> 
-            : <div>
-            <h4 style={{ color: textColor }}>{circle.title}</h4>
-                <p>Description: {circle.description}</p>
-                <p>Members: {circle.members.length}</p>
-                <p style={{ marginBottom: 10 }}>{formatDistanceToNow(new Date(circle.createdAt), { addSuffix: true })}</p>
-               </div> }
-            {isOwner && <Button onClick={handleDelete}>Delete</Button>}
-            { joined ? <Button variant="contained" style={{ marginRight: 10 }} onClick={handleLeave}>Leave</Button> : <Button variant="contained" style={{ marginRight: 10 }} onClick={handleJoin}>Join</Button>}
+  const body = (
+    <>
+      <div className="title-row">
+        <span className="circle-icon" style={{ background: circleColor(circle.title) }}>{circle.title.slice(0, 1).toUpperCase()}</span>
+        <div>
+          <h3>{circle.title}</h3>
+          <div className="meta">
+            <span>{circle.members.length} {circle.members.length === 1 ? 'member' : 'members'}</span>
+            {circle.isPrivate && <span className="badge">Private</span>}
+            {isOwner && <span className="badge primary">Owner</span>}
+          </div>
         </div>
-    )
-}
-export default CircleDetails
+      </div>
+      <p className="description">{circle.description}</p>
+    </>
+  );
+
+  return (
+    <div className="card circle-card">
+      {joined ? <Link to={`/circle/${circle._id}`}>{body}</Link> : body}
+      <div className="row between">
+        <span className="muted small">Since {format(new Date(circle.createdAt), 'MMM yyyy')}</span>
+        <div className="actions">
+          {isOwner && <Button size="small" color="error" onClick={handleDelete} disabled={busy}>Delete</Button>}
+          {joined && !isOwner
+            ? <Button size="small" variant="outlined" onClick={() => act('/api/circles/leave/' + circle._id, 'PATCH')} disabled={busy}>Leave</Button>
+            : !joined && <Button size="small" variant="contained" onClick={() => act('/api/circles/add/' + circle._id, 'PATCH')} disabled={busy}>Join</Button>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CircleDetails;

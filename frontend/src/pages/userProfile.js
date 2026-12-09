@@ -1,176 +1,108 @@
 import React, { useEffect, useState } from 'react';
-import UserDetails from '../components/UserDetails';
-import { useParams, useNavigate } from 'react-router-dom'
-import Logo from '../assets/CampusCircle Logo White.png';
-import Inbox from './Inbox';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  TextField,
-} from '@mui/material';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from '@mui/material';
+import { useAuthContext } from '../hooks/useAuthContext';
+import Avatar from '../components/Avatar';
+import { circleColor } from '../components/circleColor';
 
+// Someone else's profile: about, interests, the circles they're in, and message / block / report.
 const UserProfile = () => {
-    const { userId } = useParams();
-    const navigate = useNavigate();
-    const [user, setUser] = useState(null);
-  
-    const [isReportingOpen, setIsReportingOpen] = useState(false);
-    const [reportMessage, setReportMessage] = useState('');
+  const { userId } = useParams();
+  const navigate = useNavigate();
+  const { user: me } = useAuthContext();
+  const [user, setUser] = useState(null);
+  const [circles, setCircles] = useState([]);
+  const [blocked, setBlocked] = useState(false);
+  const [isReportingOpen, setIsReportingOpen] = useState(false);
+  const [reportMessage, setReportMessage] = useState('');
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    const fetchUserDetails = async () => {
-      try {
-        const response = await fetch('/api/user/getUserById/' + userId);
-        const json = await response.json();
-
-        if (response.ok) {
-          console.log('User data:', json.user);       
-          setUser(json.user);
-        } else {
-          console.error('Error fetching user details:', json.message);
-        }
-      } catch (error) {
-        console.error('Error fetching user details:', error);
-      }
+    const load = async () => {
+      const auth = { headers: { Authorization: `Bearer ${me.token}` } };
+      const [profile, allCircles, myBlocks] = await Promise.all([
+        fetch('/api/user/getUserById/' + userId).then((r) => r.json()),
+        fetch('/api/circles', auth).then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/user/blockedUsers/' + me._id, auth).then((r) => (r.ok ? r.json() : {})),
+      ]);
+      setUser(profile.user ?? null);
+      setCircles(allCircles.filter((c) => c.members.map(String).includes(userId) && (!c.isPrivate || c.members.map(String).includes(me._id))));
+      setBlocked((myBlocks.blockedUsers ?? []).some((u) => u._id === userId));
     };
+    load();
+  }, [userId, me._id, me.token]);
 
-    fetchUserDetails();
-  }, [userId]);
-
-  const handleSendMessage = () => {
-    // Redirect to the inbox page
-    navigate('/inbox');
+  // The same route blocks and unblocks.
+  const handleBlock = async () => {
+    const response = await fetch('/api/user/block/' + me._id + '/' + userId, { method: 'PUT', headers: { Authorization: `Bearer ${me.token}` } });
+    if (response.ok) setBlocked(!blocked);
   };
 
-  const handleBlockUser = async () => {
-    const currentUserId = JSON.parse(localStorage.getItem('user'))._id;
-    const currentUserToken = JSON.parse(localStorage.getItem('user')).token;
-    console.log(currentUserId)
-    console.log('Blocking user:', user._id);
+  const handleReport = async () => {
+    if (!reportMessage.trim()) return;
+    const response = await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${me.token}` },
+      body: JSON.stringify({ reportMessage, user_id: userId }),
+    });
+    setReportMessage('');
+    setIsReportingOpen(false);
+    setNotice(response.ok ? 'Thanks. An admin will review your report.' : 'The report could not be sent.');
+  };
 
-    const response = await fetch('/api/user/block/' + currentUserId + '/' + user._id, {
-      method: 'PUT',
-      // body: JSON.stringify(requestBody),
-      headers: {
-          'Authorization': `Bearer ${currentUserToken}`
-      },
-    })
-    const json = await response.json()
-
-    if (response.ok) {
-      // will need to update local frontend
-      console.log(json)
-    } 
-
-    
-};
-
-const handleReportUser = async () => {
-  const currentUserToken = JSON.parse(localStorage.getItem('user')).token;
-
-  if (isReportingOpen && reportMessage.trim() !== '') {
-
-    const useridtemp = user._id
-      const response = await fetch('/api/report', {
-          method: 'POST',
-          headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${currentUserToken}`
-          },
-          body: JSON.stringify({
-            reportMessage: reportMessage,
-            user_id: useridtemp
-          }),      });
-
-      if (response.ok) {
-          console.log('Report created successfully');
-      } else {
-          const errorMessage = await response.text();
-          console.error('Failed to create report:', errorMessage);
-      }
-
-      setReportMessage('');
-      setIsReportingOpen(false);
-  }
-};
-
-const toggleReporting = () => {
-  setIsReportingOpen(!isReportingOpen);
-};
-
-const handleReportMessageChange = (event) => {
-  setReportMessage(event.target.value);
-};
-
+  if (!user) return null;
 
   return (
-    <div className="user-profile">
-      {user ? (
-        <div>
-          <div className="profile-header">
-            <img src={Logo} alt="Profile" className="profile-picture" />
-            <h2>{user.username}</h2>
-
-            <Button variant="contained" onClick={handleSendMessage} style={{marginBottom: 10}}>Send Message</Button><br/>
-            <Button variant="contained" onClick={handleBlockUser} className="blocking-user-button">Block</Button>
-            <button onClick={toggleReporting} className="reporting-user-button">Report</button>
-
-          </div>
-          <div className="profile-info">
-            <h3>About Me</h3>
-            <p>{user.bio}</p>
-          </div>
-          <div className="profile-info">
-            <h3>Interests</h3>
-            <ul>
-              {user.interests.map((interest, index) => (
-                <li key={index}>{interest}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="profile-info">
-            <h3>Joined Circles</h3>
-            <ul>
-              {user.joinedCircles.map((circle, index) => (
-                <li key={index}>{circle}</li>
-              ))}
-            </ul>
-          </div>
-          <Dialog open={isReportingOpen} onClose={toggleReporting}>
-                        <DialogTitle>Report User</DialogTitle>
-                        <DialogContent>
-                            <DialogContentText>
-                                Please provide details for your report:
-                            </DialogContentText>
-                            <TextField
-                                multiline
-                                rows={4}
-                                value={reportMessage}
-                                onChange={handleReportMessageChange}
-                                label="Report Message"
-                                fullWidth
-                                variant="outlined"
-                            />
-                        </DialogContent>
-                        <DialogActions>
-                            <Button onClick={handleReportUser} variant="contained">
-                                Submit Report
-                            </Button>
-                            <Button onClick={toggleReporting} variant="outlined">
-                                Cancel
-                            </Button>
-                        </DialogActions>
-                    </Dialog>
+    <div className="stack" style={{ maxWidth: 760 }}>
+      <div className="card profile-hero">
+        <Avatar name={user.username} size={72} />
+        <div className="grow" style={{ flex: 1 }}>
+          <h1>{user.username}</h1>
+          <p className="muted">{user.bio}</p>
         </div>
-      ) : (
-        <p>Loading user profile...</p>
-      )}
-    </div>
+        <div className="row">
+          {user.dmPreference === 'everyone' && (
+            <Button variant="contained" onClick={() => navigate('/inbox', { state: { userId } })}>Message</Button>
+          )}
+          <Button variant="outlined" onClick={handleBlock}>{blocked ? 'Unblock' : 'Block'}</Button>
+          <Button color="error" onClick={() => setIsReportingOpen(true)}>Report</Button>
+        </div>
+      </div>
+      {notice && <div className="success">{notice}</div>}
 
+      <div className="card">
+        <div className="section-title">Interests</div>
+        <div className="chips">{(user.interests ?? []).map((i) => <span className="chip" key={i}>{i}</span>)}</div>
+      </div>
+
+      <div className="card">
+        <div className="section-title">Circles</div>
+        {circles.length === 0 && <p className="muted small">Not in any circles you can see.</p>}
+        <div className="person-list">
+          {circles.map((c) => (
+            <div className="person" key={c._id}>
+              <span className="circle-icon" style={{ background: circleColor(c.title), width: 32, height: 32, borderRadius: 9, fontSize: 14 }}>{c.title.slice(0, 1)}</span>
+              <div className="grow">
+                {c.members.map(String).includes(me._id) ? <Link className="name" to={`/circle/${c._id}`}>{c.title}</Link> : <span className="name">{c.title}</span>}
+                <div className="sub">{c.members.length} members</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <Dialog open={isReportingOpen} onClose={() => setIsReportingOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Report {user.username}</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>Tell an admin what happened. They'll see your report and this profile.</DialogContentText>
+          <TextField multiline rows={4} value={reportMessage} onChange={(e) => setReportMessage(e.target.value)} label="What happened?" fullWidth />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setIsReportingOpen(false)}>Cancel</Button>
+          <Button onClick={handleReport} variant="contained" color="error">Send report</Button>
+        </DialogActions>
+      </Dialog>
+    </div>
   );
 };
 

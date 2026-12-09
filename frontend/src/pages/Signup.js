@@ -3,6 +3,8 @@ import emailjs from 'emailjs-com';
 import Modal from 'react-modal';
 import { useSignup} from '../hooks/useSignup'
 import Button from '@mui/material/Button';
+import { Link } from 'react-router-dom';
+import BrandMark from '../components/BrandMark';
 Modal.setAppElement('#root'); // This line is important for accessibility reasons. Replace '#root' with your app's root element.
 //signup.js
 const Signup = () => {
@@ -81,58 +83,30 @@ const Signup = () => {
 
     // JSX for the signup form and the verification modal
     return (
-        <div>
-            <form className="signup" onSubmit={handleSubmit}>
-                <h2 style={{color: 'black'}}>Sign Up</h2>
-                {/* Email field */}
-                <label style={{color: 'black'}} htmlFor="email">Email:</label>
-                <input
-                    id="email"
-                    type="email"
-                    onChange={(e) => setEmail(e.target.value)}
-                    value={email}
-                    required
-                />
-                {/* Username field */}
-                <label style={{color: 'black'}} htmlFor="username">Username:</label>
-                <input
-                    id="username"
-                    type="text"
-                    onChange={(e) => setUsername(e.target.value)}
-                    value={username}
-                    required
-                />
-                {/* Password field */}
-                <label style={{color: 'black'}} htmlFor="password">Password:</label>
-                <input
-                    id="password"
-                    type="password"
-                    onChange={(e) => setPassword(e.target.value)}
-                    value={password}
-                    required
-                />
-                {/* Confirm password field */}
-                <label style={{color: 'black'}} htmlFor="confirm-password">Retype Password:</label>
-                <input
-                    id="confirm-password"
-                    type="password"
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    value={confirmPassword}
-                    required
-                />
-                {/* Birthdate field */}
-                <label style={{color: 'black'}} htmlFor="birthdate">Birthdate:</label>
-                <input
-                    id="birthdate"
-                    type="date"
-                    onChange={(e) => setBirthdate(e.target.value)}
-                    value={birthdate}
-                    required
-                />
-                {/* Submit button */}
-                <Button variant="contained" type="submit" disabled={isLoading}>Sign up</Button>
-                {/* Error display */}
+        <div className="auth-page">
+            <form className="card auth-card" onSubmit={handleSubmit}>
+                <div className="brand"><BrandMark size={34} />CampusCircle</div>
+                <p className="tagline">Create your account. We'll email you a code to confirm it.</p>
+                <label htmlFor="email">Email</label>
+                <input id="email" type="email" autoComplete="email" onChange={(e) => setEmail(e.target.value)} value={email} required />
+                <label htmlFor="username">Username</label>
+                <input id="username" type="text" autoComplete="username" onChange={(e) => setUsername(e.target.value)} value={username} required />
+                <div className="form-grid">
+                    <div>
+                        <label htmlFor="password">Password</label>
+                        <input id="password" type="password" autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} value={password} required />
+                    </div>
+                    <div>
+                        <label htmlFor="confirm-password">Confirm</label>
+                        <input id="confirm-password" type="password" autoComplete="new-password" onChange={(e) => setConfirmPassword(e.target.value)} value={confirmPassword} required />
+                    </div>
+                </div>
+                <label htmlFor="birthdate">Birthday</label>
+                <input id="birthdate" type="date" onChange={(e) => setBirthdate(e.target.value)} value={birthdate} required />
+                <Button variant="contained" type="submit" fullWidth size="large" disabled={isLoading}>Sign up</Button>
                 {passwordError && <div className="error">{passwordError}</div>}
+                {error && <div className="error">{error}</div>}
+                <div className="links"><span className="muted">Have an account?</span><Link to="/login">Log in</Link></div>
             </form>
 
             {/* Verification Modal */}
@@ -152,8 +126,6 @@ const Signup = () => {
                 </form>
             </Modal>
 
-            {/* Signup Error display */}
-            {error && <div className="error">{error}</div>}
         </div>
     );
 };

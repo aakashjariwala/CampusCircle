@@ -1,40 +1,40 @@
-// UserDetails.js
-import { useState } from 'react'
-import { useAuthContext } from "../hooks/useAuthContext"
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Button from '@mui/material/Button';
+import { useAuthContext } from '../hooks/useAuthContext';
+import Avatar from './Avatar';
 
-const UserDetails = ({ user }) => {
-    const { user:currentUser } = useAuthContext()
-    const [isFollowed, setIsFollowed] = useState(false);
+const UserDetails = ({ user, followed = false }) => {
+  const { user: currentUser } = useAuthContext();
+  const [isFollowed, setIsFollowed] = useState(followed);
+  useEffect(() => setIsFollowed(followed), [followed]);
 
+  // The same route follows and unfollows.
+  const handleClick = async () => {
+    const response = await fetch('/api/user/follow/' + user._id + '/' + currentUser._id, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${currentUser.token}` },
+    });
+    if (response.ok) setIsFollowed(!isFollowed);
+  };
 
-    const handleClick = async() => {
-        const response = await fetch('/api/user/follow/' + user._id + '/' + currentUser._id, {
-            method: 'PUT',
-            // body: JSON.stringify(requestBody),
-            headers: {
-                'Authorization': `Bearer ${currentUser.token}`
-            },
-        })
-        const json = await response.json()
-
-        if (response.ok) {
-            // will need to update local frontend
-            console.log(json)
-            setIsFollowed(!isFollowed);
-
-        } 
-    }
-
-    return (
-        <div className="user-details">
-            <h4 style={{display: 'inline'}}>{user.username}</h4>
-            <Button style={{float: 'right'}} variant="contained" onClick={handleClick}>
-                {isFollowed ? "Unfollow" : "Follow"}
-            </Button>
-        </div>
-    );
+  return (
+    <div className="card person-card">
+      <Avatar name={user.username} size={44} />
+      <div className="grow">
+        <Link className="name" to={`/profile/${user._id}`}>{user.username}</Link>
+        {user.bio && <p className="sub">{user.bio}</p>}
+        {user.interests?.length > 0 && (
+          <div className="chips" style={{ marginTop: 8 }}>
+            {user.interests.slice(0, 3).map((i) => <span className="chip" key={i}>{i}</span>)}
+          </div>
+        )}
+      </div>
+      <Button size="small" variant={isFollowed ? 'outlined' : 'contained'} onClick={handleClick}>
+        {isFollowed ? 'Following' : 'Follow'}
+      </Button>
+    </div>
+  );
 };
 
-
-export default UserDetails
+export default UserDetails;

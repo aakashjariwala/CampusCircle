@@ -76,11 +76,17 @@ async function seed() {
     circles[circle].approvedEvents.push(ev._id)
     await circles[circle].save()
   }
+  // Something for the admin page and the circle owner to review.
+  await Event.create({
+    title: 'Study Break Pizza', description: 'Pizza after the review session.', date: new Date(Date.now() + 4 * 864e5),
+    time: '9:00 PM', location: 'Lawson Commons', participants: [], circle_id: [circles['CS 307 Study Group']._id], approved: false,
+  })
+  const Report = require('./models/reportModel')
+  await Report.create({ user_id: String(users.jordane._id), content: 'Posted the same flyer in every circle I am in.' })
+
   for (const [from, circle, message] of MESSAGES) {
-    // The chat view shows a message when its `circles` list holds the circle and the viewer.
-    // (The inbox looks messages up the same way, so keep these to circles without mayac.)
-    const c = circles[circle]
-    await Message.create({ user: String(users[from]._id), username: from, message, circles: [String(c._id), ...c.members.map(String)] })
+    // A circle message is stored like the app stores one: keyed by the circle.
+    await Message.create({ user: String(users[from]._id), username: from, message, circles: [String(circles[circle]._id)] })
   }
   for (const [from, to, message] of DMS) {
     // A DM is stored like the app stores one: keyed by the recipient, plus the sender.

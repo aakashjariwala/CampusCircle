@@ -11,9 +11,7 @@ const getEvents = async (req, res) => {
 }
 
 const forAdmin1 = async (req, res) => {
-  console.log("fuck:");
   try {
-      console.log("aaa")
       const unapprovedEvents = await Event.find({ approved: false }).sort({ createdAt: -1 });
 
       res.status(200).json(unapprovedEvents);

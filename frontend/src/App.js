@@ -11,7 +11,6 @@ import CirclePage from './pages/CirclePage';
 import JoinableCircles from './pages/JoinableCircles';
 import Navbar from './components/Navbar';
 
-import CircleNavbar from "./components/CircleNavbar"
 
 import ForgotPassword from './pages/ForgotPassword';
 
@@ -101,8 +100,7 @@ function App() {
             />
             <Route 
               path="/messaging"
-              //element={user ? <Messaging/> : <Navigate to='/' />}
-              element={<Messaging/>}
+              element={user ? <Messaging/> : <Navigate to='/' />}
             />
 
             <Route

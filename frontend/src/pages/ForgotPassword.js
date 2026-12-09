@@ -1,13 +1,12 @@
+import Button from '@mui/material/Button';
 import React, { useState } from 'react';
 import emailjs from 'emailjs-com';
 import Modal from 'react-modal';
 import axios from 'axios';
-import { useAuthContext } from "../hooks/useAuthContext";
 
 Modal.setAppElement('#root'); // Set your app's root element
 
 const ForgotPassword = () => {
-    const { user:currentUser } = useAuthContext()
     const [email, setEmail] = useState('');
     const [resetCode, setResetCode] = useState('');
     const [userInputResetCode, setUserInputResetCode] = useState('');
@@ -85,10 +84,11 @@ const ForgotPassword = () => {
   };
 
     return (
-        <div>
+        <div className="auth-page">
             {/* Email Form */}
-            <form onSubmit={handleSubmitEmail}>
-                <h2>Reset Password</h2>
+            {!isCodeVerified && <form className="card auth-card" onSubmit={handleSubmitEmail}>
+                <h2 style={{ marginBottom: 6 }}>Reset your password</h2>
+                <p className="muted" style={{ marginBottom: 20 }}>We'll email you a code to reset it.</p>
                 <input
                     type="email"
                     onChange={(e) => setEmail(e.target.value)}
@@ -96,9 +96,9 @@ const ForgotPassword = () => {
                     placeholder="Enter your email"
                     required
                 />
-                <button type="submit">Send Reset Email</button>
+                <Button type="submit" variant="contained" fullWidth>Send code</Button>
                 {error && <div className="error">{error}</div>}
-            </form>
+            </form>}
 
             {/* Reset Code Verification Modal */}
             <Modal isOpen={isModalOpen} contentLabel="Enter Reset Code">
@@ -118,8 +118,8 @@ const ForgotPassword = () => {
 
             {/* New Password Set Form - Render this form only if the code is verified */}
             {isCodeVerified && (
-                <form onSubmit={handleResetPassword}>
-                    <h2>Set New Password</h2>
+                <form className="card auth-card" onSubmit={handleResetPassword}>
+                    <h2 style={{ marginBottom: 20 }}>Choose a new password</h2>
                     <input
                         type="password"
                         onChange={(e) => setNewPassword(e.target.value)}
@@ -134,7 +134,7 @@ const ForgotPassword = () => {
                         placeholder="Confirm new password"
                         required
                     />
-                    <button type="submit">Set New Password</button>
+                    <Button type="submit" variant="contained" fullWidth>Save password</Button>
                 </form>
             )}
         </div>

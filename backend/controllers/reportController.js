@@ -26,20 +26,15 @@ const getReportById = async (req, res) => {
 
 // Create a new report
 const createReport = async (req, res) => {
-    //const { user_id, content } = req.body;
-    const reportMessage = req.body
-
-
+    // The reported person's id and what the reporter wrote. (This used to be parsed by splitting
+    // the JSON text on quote marks, which broke on any message containing a quote.)
+    const { reportMessage, user_id } = req.body
+    if (!reportMessage || !user_id) {
+        return res.status(400).json({ error: 'A report needs a message and a user' })
+    }
     try {
-    const bodyarr = JSON.stringify(reportMessage).split("\"")
-
-        const newReport = new Report({
-            user_id: bodyarr[7],
-            content: "Report comment: " + bodyarr[3],
-        });
-
+        const newReport = new Report({ user_id, content: reportMessage });
         const savedReport = await newReport.save();
-        console.log(savedReport)
         res.status(201).json({ report: savedReport });
     } catch (error) {
         res.status(400).json({ error: error.message });

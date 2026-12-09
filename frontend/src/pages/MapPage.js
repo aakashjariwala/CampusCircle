@@ -1,13 +1,13 @@
-import Map from "../components/Map"
-import ClickMap from "../components/ClickMap";
+import Map from '../components/Map';
 
-const MapPage = () => {
-    return (
-        <div>
-          <Map />
-          {/* <ClickMap/> */}
-        </div>
-      );
-}
+const MapPage = () => (
+  <>
+    <div className="page-header">
+      <h1>Campus map</h1>
+      <p>Approved events from your circles, on a 3D map of campus. Click a pin to RSVP.</p>
+    </div>
+    <Map />
+  </>
+);
 
-export default MapPage
+export default MapPage;
