@@ -1,115 +1,76 @@
-import React, { useState, useEffect } from 'react';
-import { useAuthContext } from '../hooks/useAuthContext';
+import React, { useEffect, useRef, useState } from 'react';
 import Button from '@mui/material/Button';
+import { useAuthContext } from '../hooks/useAuthContext';
+import Avatar from '../components/Avatar';
 
-function Messaging({circleId, dm}) {
+// A chat thread: a circle's group chat (circleId is a circle) or a DM (dm, circleId is the other person).
+// The server only returns messages you're allowed to read.
+function Messaging({ circleId, dm = false, title }) {
+  const { user } = useAuthContext();
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([]);
-  const [userObject, setUserObject] = useState();
-  const {user} = useAuthContext()
-  const circle = circleId;
-  const [isDM, setIsDM] = useState(false);
+  const [error, setError] = useState(null);
+  const bottom = useRef(null);
+  const me = user?.username ?? user?.email?.split('@')[0];
 
-  const getUser = async (e) => {
-    const response = await fetch('/api/user/getUserById/' + user._id, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${user.token}`
-      },
-    });
+  useEffect(() => {
+    if (!circleId) return;
+    setMessages([]);
+    const fetchMessages = async () => {
+      const response = await fetch('/api/messages/' + circleId, { headers: { Authorization: `Bearer ${user.token}` } });
+      if (response.ok) setMessages(await response.json());
+    };
+    fetchMessages();
+  }, [circleId, user.token]);
 
-    if (response.ok) {
-      const data = await response.json();
-      setUserObject(data.user);
-    } else {
-      console.error('Failed to fetch user');
-    }
-  }
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: 'nearest' });
+  }, [messages]);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    const username = userObject.username;
-    console.log(circle)
-    try {
-      // Use the fetch API to send a POST request to the server
-      const response = await fetch('/api/messages', {
-        method: 'POST',
-        body: JSON.stringify({ message, username, circle, isDM}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.token}`
-        },
-      });
-  
-      if (response.ok) {
-        // Message sent successfully, update the local state immediately
-        const newMessage = { username, message };
-        setMessages((prevMessages) => [...prevMessages, newMessage]);
-        setMessage('');
-      } else {
-        console.error('Failed to send message');
-      }
-    } catch (error) {
-      console.error('Error sending message:', error);
+    if (!message.trim()) return;
+    const response = await fetch('/api/messages', {
+      method: 'POST',
+      body: JSON.stringify({ message, username: me, circle: circleId, isDM: dm }),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+    });
+    const json = await response.json();
+    if (response.ok) {
+      setMessages((prev) => [...prev, json]);
+      setMessage('');
+      setError(null);
+    } else {
+      setError(json.error ?? 'Message not sent');
     }
   };
 
-  // useEffect to fetch messages from the server when the component mounts
-  useEffect(() => {
-    if (dm) setIsDM(true);
-    getUser();
-    console.log(circle)
-    const fetchMessages = async () => {
-      try {
-        const response = await fetch('/api/messages/' + circle, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${user.token}`
-          },
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          // Update the local state with the received messages
-          setMessages(data);
-          console.log(data);
-        } else {
-          console.error('Failed to fetch messages');
-        }
-      } catch (error) {
-        console.error('Error fetching messages:', error);
-      }
-    };
-
-    // Call the fetchMessages function when the component mounts
-    fetchMessages();
-  }, [user.token]);
-
+  if (!circleId) return null;
 
   return (
-    <div>
+    <div className="card chat">
+      {title && <div className="chat-header"><h3>{title}</h3></div>}
       <div className="chat-box">
-      {messages.map((msg, index) => (
-  // Check if msg.circles is defined and includes the user's ID
-  (msg.circles ?? []).includes(user._id) && (
-    <div key={index} className="message">
-      <strong>{msg.username}: </strong>
-      {msg.message}
-    </div>
-  )
-))}
+        {messages.length === 0 && <p className="muted small" style={{ margin: 'auto' }}>No messages yet. Say hi.</p>}
+        {messages.map((msg) => {
+          const mine = msg.user === user._id;
+          return (
+            <div key={msg._id} className={`message${mine ? ' mine' : ''}`}>
+              <Avatar name={msg.username} size={28} />
+              <div>
+                {!dm && !mine && <div className="who">{msg.username}</div>}
+                <div className="bubble">{msg.message}</div>
+              </div>
+            </div>
+          );
+        })}
+        <div ref={bottom} />
       </div>
-      <div className="input-box">
-        <input
-          type="text"
-          placeholder="Type a message..."
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-        />
-        <Button variant="contained" onClick={handleSendMessage}>
-          Send
-        </Button>
-      </div>
+      <form className="input-box" onSubmit={handleSendMessage}>
+        <input type="text" placeholder="Write a message" value={message} onChange={(e) => setMessage(e.target.value)} />
+        <Button type="submit" variant="contained" disabled={!message.trim()}>Send</Button>
+      </form>
+      {error && <div className="error" style={{ margin: '0 12px 12px' }}>{error}</div>}
     </div>
   );
 }

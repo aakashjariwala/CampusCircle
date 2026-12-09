@@ -21,7 +21,11 @@ const AdminPage = () => {
 
     return (
         <div className="admin-page">
-            <Tabs value={selectedTab} onChange={handleTabChange} centered>
+            <div className="page-header">
+                <h1>Admin</h1>
+                <p>Review reported people and events waiting for approval.</p>
+            </div>
+            <Tabs value={selectedTab} onChange={handleTabChange} sx={{ mb: 2 }}>
                 <Tab label="Reports" />
                 <Tab label="Events" />
             </Tabs>

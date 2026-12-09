@@ -22,6 +22,9 @@ router.use(requireAuth)
 // GET all events
 router.get('/', getEvents)
 
+// Events waiting for an admin. Must come before '/:id', or Express reads "forAdmin" as an event id.
+router.get('/forAdmin', forAdmin1);
+
 // GET a single event
 router.get('/:id', getEvent)
 
@@ -41,6 +44,5 @@ router.patch('/add/:eventId', joinEvent)
 
 router.patch('/approveEvent/:eventId', approveEvent)
 
-router.get('/forAdmin', forAdmin1);
 
 module.exports = router

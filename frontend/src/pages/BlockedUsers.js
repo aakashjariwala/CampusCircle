@@ -1,58 +1,45 @@
-//BlockedUsers.js
-import { useEffect, useState } from "react";
-import { useAuthContext } from '../hooks/useAuthContext';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import UserDetailsFollowing from "../components/UserDetailsFollowing";
-
+import Button from '@mui/material/Button';
+import { useAuthContext } from '../hooks/useAuthContext';
+import Avatar from '../components/Avatar';
 
 const BlockedUsers = () => {
-    const [users, setUsers] = useState(null);
-    const [showUsers, setShowUsers] = useState(true); // State to control user visibility
-    const { user: currentUser } = useAuthContext();
-    const currentUserToken = JSON.parse(localStorage.getItem('user')).token;
+  const [users, setUsers] = useState(null);
+  const { user: currentUser } = useAuthContext();
 
-    useEffect(() => {
-        const fetchUsers = async () => {
-            try {
-                const response = await fetch(`/api/user/blockedUsers/` + currentUser._id, {
-                    method: 'GET',
-                    // body: JSON.stringify(requestBody),
-                    headers: {
-                         'Authorization': `Bearer ${currentUserToken}`
-                    },
-                });
-                const json = await response.json();
+  useEffect(() => {
+    fetch('/api/user/blockedUsers/' + currentUser._id, { headers: { Authorization: `Bearer ${currentUser.token}` } })
+      .then((r) => r.json())
+      .then((json) => setUsers(json.blockedUsers ?? []));
+  }, [currentUser._id, currentUser.token]);
 
-                if (response.ok) {
-                    console.log(json.blockedUsers)
-                    setUsers(json.blockedUsers);
-                }
-            } catch (error) {
-                console.error("Error fetching users:", error);
-            }
-        }
+  // The block route toggles, so calling it again unblocks.
+  const unblock = async (u) => {
+    const response = await fetch('/api/user/block/' + currentUser._id + '/' + u._id, { method: 'PUT', headers: { Authorization: `Bearer ${currentUser.token}` } });
+    if (response.ok) setUsers((list) => list.filter((x) => x._id !== u._id));
+  };
 
-        fetchUsers();
-    }, [currentUser._id]);
-
-    const toggleUserVisibility = () => {
-        setShowUsers(!showUsers); // Toggle the user visibility
-    };
-
-    return (
-        <div className="split-users-list">
-            <div className="users-list">
-                <p onClick={toggleUserVisibility} style={{ cursor: "pointer" }}>
-                    Total Users: {users ? users.length : 0} (Click to {showUsers ? "Hide" : "Show"})
-                </p>
-                {showUsers && users && users.map((user) => (
-                <div key={user._id}>
-                    <Link to={`/profile/${user._id}`}><UserDetailsFollowing user={user}/></Link>
-                </div>
-                ))}
+  return (
+    <div style={{ maxWidth: 640 }}>
+      <div className="page-header">
+        <h1>Blocked people</h1>
+        <p>People you've blocked. Unblock someone to see them again.</p>
+      </div>
+      <div className="card">
+        {users?.length === 0 && <p className="muted small">You haven't blocked anyone.</p>}
+        <div className="person-list">
+          {(users ?? []).map((u) => (
+            <div className="person" key={u._id}>
+              <Avatar name={u.username} />
+              <Link className="name grow" to={`/profile/${u._id}`}>{u.username}</Link>
+              <Button size="small" variant="outlined" onClick={() => unblock(u)}>Unblock</Button>
             </div>
+          ))}
         </div>
-    );
+      </div>
+    </div>
+  );
 };
 
 export default BlockedUsers;

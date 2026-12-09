@@ -1,106 +1,85 @@
-import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { useAuthContext } from '../hooks/useAuthContext';
-import EventForm from "../components/EventForm"; // Import the EventForm component
-import MemberDetails from "../components/MemberDetails"; // Import MemberDetails component
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import Button from '@mui/material/Button';
-import EventDetails from "../components/EventDetails"; // Import EventDetails component for displaying each event
-import Messaging from "./Messaging";
-import EventList from "../components/EventList"; // Import the EventList component
-import CircleEventList from "../components/CircleEventList";
+import { useAuthContext } from '../hooks/useAuthContext';
+import EventForm from '../components/EventForm';
+import CircleEvents from '../components/CircleEvents';
+import Messaging from './Messaging';
+import Avatar from '../components/Avatar';
+import { circleColor } from '../components/circleColor';
 
 const CirclePage = () => {
-    const { id } = useParams(); // Get the circle ID from the URL
-    const { user } = useAuthContext();
-    const [circle, setCircle] = useState(null);
+  const { id } = useParams();
+  const { user } = useAuthContext();
+  const [circle, setCircle] = useState(null);
+  const [eventsVersion, setEventsVersion] = useState(0);
+  const isOwner = circle && circle.user_id === user._id;
 
-    const isOwner = circle && user && circle.user_id === user._id;
-
-    useEffect(() => {
-        const fetchCircleDetails = async () => {
-            // Fetch circle details
-            const circleResponse = await fetch(`/api/circles/${id}`, {
-                headers: {
-                    'Authorization': `Bearer ${user.token}`
-                }
-            });
-            if (circleResponse.ok) {
-                const jsonCircle = await circleResponse.json();
-                setCircle(jsonCircle);
-            }
-        };
-
-        if (user) {
-            fetchCircleDetails();
-        }
-    }, [id, user]);
-
-    const handleTransferLeadership = async (memberId) => {
-        // Confirm the action
-        if (!window.confirm("Are you sure you want to transfer leadership to this member?")) {
-            return;
-        }
-
-        console.log("member id: " + memberId)
-        console.log("user._id: " + user._id)
-        console.log("circle id: " + circle._id)
-        try {
-            const response = await fetch(`/api/circles/u/${circle._id}`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${user.token}`
-                },
-                body: JSON.stringify({ user_id: memberId }) // Update the user_id to the new leader's ID
-            });
-
-            const json = await response.json();
-
-            if (response.ok) {
-                console.log("Leadership transferred successfully:", json);
-                setCircle({ ...circle, user_id: memberId }); // Update local state to reflect the change
-            } else {
-                console.error("Failed to transfer leadership:", json.error);
-            }
-        } catch (error) {
-            console.error("Error transferring leadership:", error);
-        }
+  useEffect(() => {
+    const fetchCircle = async () => {
+      const response = await fetch(`/api/circles/${id}`, { headers: { Authorization: `Bearer ${user.token}` } });
+      if (response.ok) setCircle(await response.json());
     };
+    fetchCircle();
+  }, [id, user.token]);
 
-    return (
-        <div className="circle-page">
-            {circle && (
-                <>
-                    <h2>{circle.title}</h2>
-                    <p>{circle.description}</p>
-                    {/* Additional circle details here if needed */}
-                    <div className="circle-members">
-                        <h3>Members</h3>
-                        <ul>
-                            {circle.members.map(member => (
-                                <li key={member._id}>
-                                    <MemberDetails member={member} />
-                                    {/* Exclude the current user from seeing the transfer button next to their own name */}
-                                    {isOwner && member._id !== user._id && (
-                                        <Button 
-                                            variant="contained" 
-                                            onClick={() => handleTransferLeadership(member._id)}
-                                        >
-                                            Transfer Leadership
-                                        </Button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                    <EventForm circleId={id} />
-                    <Messaging circleId={id}/>
-                    {/* Conditionally render EventList only if the user is the owner */}
-                    {isOwner && <CircleEventList circleId={id} />}
-                </>
-            )}
+  const handleTransferLeadership = async (member) => {
+    if (!window.confirm(`Make ${member.username} the owner of this circle?`)) return;
+    const response = await fetch(`/api/circles/u/${circle._id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+      body: JSON.stringify({ user_id: member._id }),
+    });
+    if (response.ok) setCircle({ ...circle, user_id: member._id });
+  };
+
+  if (!circle) return null;
+
+  return (
+    <div className="stack">
+      <div className="card profile-hero">
+        <span className="circle-icon" style={{ background: circleColor(circle.title), width: 56, height: 56, fontSize: 22, borderRadius: 14 }}>
+          {circle.title.slice(0, 1).toUpperCase()}
+        </span>
+        <div>
+          <h1>{circle.title}</h1>
+          <p className="muted">{circle.description}</p>
+          <div className="row" style={{ marginTop: 8 }}>
+            <span className="badge">{circle.members.length} members</span>
+            {circle.isPrivate && <span className="badge">Private</span>}
+            {isOwner && <span className="badge primary">You own this circle</span>}
+          </div>
         </div>
-    );
+      </div>
+
+      <div className="layout-sidebar">
+        <div className="stack">
+          <Messaging circleId={id} title="Circle chat" />
+          <EventForm circleId={id} onCreated={() => setEventsVersion((v) => v + 1)} />
+        </div>
+        <div className="stack">
+          <CircleEvents circleId={id} isOwner={isOwner} refresh={eventsVersion} />
+          <div className="card">
+            <div className="section-title">Members</div>
+            <div className="person-list">
+              {circle.members.map((member) => (
+                <div className="person" key={member._id}>
+                  <Avatar name={member.username} />
+                  <div className="grow">
+                    <Link className="name" to={`/profile/${member._id}`}>{member.username}</Link>
+                    {member._id === circle.user_id && <div className="sub">Owner</div>}
+                  </div>
+                  {isOwner && member._id !== user._id && (
+                    <Button size="small" onClick={() => handleTransferLeadership(member)}>Make owner</Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default CirclePage;

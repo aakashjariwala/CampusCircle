@@ -1,7 +1,7 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import Button from '@mui/material/Button';
+import Switch from '@mui/material/Switch';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -9,209 +9,133 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import { useAuthContext } from '../hooks/useAuthContext';
 import { useLogout } from '../hooks/useLogout';
+import { useThemeMode } from '../context/ThemeModeContext';
 
 function Settings() {
-  const [open, setOpen] = useState(false);
-  const [inputValue, setInputValue] = useState('');
   const { user: currentUser } = useAuthContext();
   const { logout } = useLogout();
+  const { mode, setMode } = useThemeMode();
+  const [dmPreference, setDmPreference] = useState('everyone');
+  const [saved, setSaved] = useState('');
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
-  const [dmPreference, setDmPreference] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
 
-  
-  
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-  };
-
+  // Start from the saved preference, not a blank one.
   useEffect(() => {
-    localStorage.setItem('theme', theme);
-    document.body.className = theme;
-  }, [theme]);
-  
+    fetch('/api/user/getUserById/' + currentUser._id)
+      .then((r) => r.json())
+      .then((json) => json.user?.dmPreference && setDmPreference(json.user.dmPreference));
+  }, [currentUser._id]);
 
-  const handleDeleteAccount = async () => {
-    if (inputValue === 'DELETE') {
-      fetch('/api/user/deleteUser/' + currentUser._id, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${currentUser.token}`
-        }
-      });
-
-      logout();
-
-      console.log('Deleting account...');
-      setOpen(false); // Close the dialog
-    } else {
-      alert('Input does not match the required string.');
-    }
+  const changeDmPreference = (value) => {
+    setDmPreference(value);
+    axios.patch('/api/user/updateUserSettings/' + currentUser._id, { dmPreference: value })
+      .then(() => setSaved('Saved.'))
+      .catch(() => setSaved('Could not save. Try again.'));
   };
 
-  const handleUpdateSettings = (e) => {
+  const handleChangePassword = (e) => {
     e.preventDefault();
-  
-    axios.patch('/api/user/updateUserSettings/' + currentUser._id, {
-      dmPreference: dmPreference,
-      // Include other settings if needed
-    })
-      .then((response) => {
-        console.log('Settings have been updated:', response.data);
-      })
-      .catch((error) => {
-        if (error.response && error.response.data) {
-          console.error('Error updating settings:', error.response.data.error);
-        } else {
-          console.error('Error updating settings:', error.message);
-        }
-      });
-  };
-
-  const handleResetPassword = (e) => {
-    e.preventDefault();
-    // Clear any previous error
     setPasswordError('');
-
-    // Validate new passwords match
     if (newPassword !== confirmNewPassword) {
-      setPasswordError('New passwords do not match.');
+      setPasswordError('The new passwords don\'t match.');
       return;
     }
-
-    // API call to update password
-    axios.patch('/api/user/updateUserPassword', {
-      email: currentUser.email,
-      oldPassword: oldPassword,
-      newPassword: newPassword
-    })
-      .then((response) => {
-        // Handle success response
-        console.log('Password has been changed:', response.data.message);
-        // Reset form and possibly give user feedback
+    axios.patch('/api/user/updateUserPassword', { email: currentUser.email, oldPassword, newPassword })
+      .then(() => {
         setOldPassword('');
         setNewPassword('');
         setConfirmNewPassword('');
         setShowChangePassword(false);
+        setSaved('Password changed.');
       })
-      .catch((error) => {
-        // Handle errors, such as incorrect old password
-        console.error('Error changing password:', error.response.data.error);
-        setPasswordError(error.response.data.error);
-      });
-
+      .catch((error) => setPasswordError(error.response?.data?.error ?? 'Could not change the password.'));
   };
 
-    return (
-      <div className="Settings">
-        <div className="settings-container">
-          <div className="settings-content">
-            <h2>Settings Page</h2>
-            <div className="settings-section">
+  const handleDeleteAccount = async () => {
+    await fetch('/api/user/deleteUser/' + currentUser._id, { method: 'DELETE', headers: { Authorization: `Bearer ${currentUser.token}` } });
+    setDeleteOpen(false);
+    logout();
+  };
 
-          <div className="settings-section">
-            <h3>Theme Settings</h3>
-            <label>
-              Dark Mode
-              <input
-                type="checkbox"
-                checked={theme === 'dark'}
-                onChange={toggleTheme}
-              />
-            </label>
+  return (
+    <div className="stack" style={{ maxWidth: 680 }}>
+      <div className="page-header" style={{ marginBottom: 8 }}>
+        <h1>Settings</h1>
+        <p>Appearance, privacy and your account.</p>
+      </div>
+
+      <div className="card">
+        <div className="section-title">Appearance</div>
+        <div className="settings-row">
+          <div>
+            <h4>Dark mode</h4>
+            <p className="muted small">Easier on the eyes at night. Saved on this device.</p>
           </div>
-
-          <div className="settings-section">
-            <h3>Security Settings</h3>
-            </div>
-
-            <label style={{ marginBottom: 10 }}>
-              Direct Message Preference:
-              <select
-                value={dmPreference}
-                style={{ marginLeft: 10 }}
-                onChange={(e) => setDmPreference(e.target.value)}
-              >
-                <option value="everyone">Everyone</option>
-                <option value="noone">No One</option>
-              </select>
-            </label>
-
-            <form onSubmit={handleUpdateSettings}>
-                <Button variant="contained" type="submit">Update Settings</Button>
-              </form>
-
-            <div className="settings-section">
-              <h3>General Settings</h3>
-            </div>
-
-              <Button style={{ marginBottom: 10 }} variant="contained" onClick={() => setShowChangePassword(!showChangePassword)} className="change-password-btn">
-                Change Password
-              </Button>
-              {showChangePassword && (
-                <form onSubmit={handleResetPassword}>
-                  <h2>Change Password</h2>
-                  <input
-                    type="password"
-                    onChange={(e) => setOldPassword(e.target.value)}
-                    value={oldPassword}
-                    placeholder="Enter current password"
-                    required
-                  />
-                  <input
-                    type="password"
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    value={newPassword}
-                    placeholder="Enter new password"
-                    required
-                  />
-                  <input
-                    type="password"
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    value={confirmNewPassword}
-                    placeholder="Confirm new password"
-                    required
-                  />
-                  <button type="submit">Update Password</button>
-                  {passwordError && <div className="error-message">{passwordError}</div>}
-                </form>
-              )}
-            </div>
-            <div className="settings-section">
-              <Button variant="contained" onClick={() => setOpen(true)}>
-                Delete Account
-              </Button>
-              <Dialog open={open} onClose={() => setOpen(false)}>
-                <DialogTitle>Confirm Account Deletion</DialogTitle>
-                <DialogContent>
-                  <DialogContentText>Are you sure you want to delete your account?</DialogContentText>
-                  <input
-                    type="text"
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    placeholder="Type 'DELETE' to confirm"
-                  />
-                </DialogContent>
-                <DialogActions>
-                  <Button onClick={handleDeleteAccount} color="secondary">
-                    Yes
-                  </Button>
-                  <Button onClick={() => setOpen(false)} color="primary">
-                    Cancel
-                  </Button>
-                </DialogActions>
-              </Dialog>
-            </div>
-          </div>
+          <Switch checked={mode === 'dark'} onChange={(e) => setMode(e.target.checked ? 'dark' : 'light')} inputProps={{ 'aria-label': 'Dark mode' }} />
         </div>
       </div>
-    );
-  }
 
-  export default Settings;
+      <div className="card">
+        <div className="section-title">Privacy</div>
+        <div className="settings-row">
+          <div>
+            <h4>Who can message me</h4>
+            <p className="muted small">With "No one", you're hidden from other people's inbox.</p>
+          </div>
+          <select value={dmPreference} onChange={(e) => changeDmPreference(e.target.value)} aria-label="Who can message me">
+            <option value="everyone">Everyone</option>
+            <option value="noone">No one</option>
+          </select>
+        </div>
+        {saved && <div className="success">{saved}</div>}
+      </div>
+
+      <div className="card">
+        <div className="section-title">Account</div>
+        <div className="settings-row">
+          <div>
+            <h4>Password</h4>
+            <p className="muted small">Change the password you log in with.</p>
+          </div>
+          <Button variant="outlined" onClick={() => setShowChangePassword(!showChangePassword)}>{showChangePassword ? 'Cancel' : 'Change'}</Button>
+        </div>
+        {showChangePassword && (
+          <form onSubmit={handleChangePassword} style={{ padding: '8px 0 16px' }}>
+            <input type="password" placeholder="Current password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required />
+            <input type="password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            <input type="password" placeholder="Confirm new password" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} required />
+            <Button type="submit" variant="contained">Update password</Button>
+            {passwordError && <div className="error-message">{passwordError}</div>}
+          </form>
+        )}
+        <div className="settings-row">
+          <div>
+            <h4>Delete account</h4>
+            <p className="muted small">Removes your account for good.</p>
+          </div>
+          <Button color="error" variant="outlined" onClick={() => setDeleteOpen(true)}>Delete</Button>
+        </div>
+      </div>
+
+      <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)}>
+        <DialogTitle>Delete your account?</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>This can't be undone. Type DELETE to confirm.</DialogContentText>
+          <input type="text" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} placeholder="DELETE" />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
+          <Button color="error" variant="contained" disabled={deleteText !== 'DELETE'} onClick={handleDeleteAccount}>Delete account</Button>
+        </DialogActions>
+      </Dialog>
+    </div>
+  );
+}
+
+export default Settings;

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
+import MapPlaceholder, { hasMapboxToken } from './MapPlaceholder';
 import { useAuthContext } from '../hooks/useAuthContext';
 
 const Map = () => {
@@ -96,6 +97,7 @@ const Map = () => {
   }, [user.token, user._id]);
 
   useEffect(() => {
+    if (!hasMapboxToken) return;
     // Set your Mapbox access token here
     mapboxgl.accessToken =
       process.env.REACT_APP_MAPBOX_TOKEN;
@@ -180,6 +182,7 @@ const Map = () => {
     return () => map.remove();
   }, [events]); // The effect now depends on the events state
 
+  if (!hasMapboxToken) return <MapPlaceholder height={650} />;
   return <div id="map" style={{ width: '100%', height: '650px' }} />;
 };
 

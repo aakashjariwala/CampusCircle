@@ -65,6 +65,14 @@ const userSchema = new Schema({
 })
 
 //static signup method
+// Never send the password hash to the browser, whichever route returns a user.
+userSchema.set('toJSON', {
+    transform: (doc, ret) => {
+        delete ret.password
+        return ret
+    },
+})
+
 userSchema.statics.signup = async function (email, password, username, birthdate, bio, interests, profilePicture) {
 
     // Validation for birthdate
