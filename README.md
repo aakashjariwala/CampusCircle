@@ -65,12 +65,10 @@ The map needs a Mapbox access token (free at mapbox.com). Copy `frontend/.env.ex
 
 ## How it works
 
-```mermaid
-flowchart LR
-  ui["React app<br/>(contexts for auth, circles, events)"] -->|/api with JWT| api["Express API"]
-  api --> db[("MongoDB<br/>via Mongoose")]
-  ui -->|map tiles| mapbox["Mapbox GL"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/architecture-dark.svg">
+  <img src="docs/readme/architecture-light.svg" alt="How the parts connect: the React app, with contexts for auth, circles and events, calls the Express API with a JWT, which stores data in MongoDB through Mongoose. The app loads map tiles from Mapbox GL.">
+</picture>
 
 | Path | What it is |
 |---|---|

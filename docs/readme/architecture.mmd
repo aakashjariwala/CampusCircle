@@ -1,0 +1,4 @@
+flowchart LR
+  ui["React app<br/>(contexts for auth, circles, events)"] -->|/api with JWT| api["Express API"]
+  api --> db[("MongoDB<br/>via Mongoose")]
+  ui -->|map tiles| mapbox["Mapbox GL"]
