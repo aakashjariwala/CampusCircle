@@ -136,6 +136,8 @@ const Map = () => {
       events.forEach((event) => {
         const { location, title, description, _id: eventId } = event;
         const [lng, lat] = location.split(',').map(parseFloat);
+        // A typed place ("Lawson 1142") has no spot on the map. Skip it, or Mapbox throws and the other pins never load.
+        if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
 
         // // Create a marker
         // const marker = new mapboxgl.Marker()

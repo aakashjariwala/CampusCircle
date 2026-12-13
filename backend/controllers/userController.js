@@ -267,9 +267,13 @@ const getUserById = async (req, res) => {
 
 
 const deleteUser = async (req, res) => {
-    console.log("KILL ME")
-    await User.findByIdAndDelete(req.params.Id)
-    res.status(200)
+    try {
+        await User.findByIdAndDelete(req.params.Id)
+        // Without a body the request never ends, and the page waits forever instead of logging out.
+        res.status(200).json({ message: 'Account deleted' })
+    } catch (error) {
+        res.status(400).json({ error: error.message })
+    }
 }
 
 const updateUserSettings = async (req, res) => {

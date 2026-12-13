@@ -67,7 +67,7 @@ const getCircle = async (req, res) => {
 
 // create new circle
 const createCircle = async (req, res) => {
-    const {title, description} = req.body
+    const {title, description, isPrivate} = req.body
 
     //error for empty fields
     let emptyFields = []
@@ -85,7 +85,7 @@ const createCircle = async (req, res) => {
     try {
         const user_id = req.user._id
         const members = req.user._id
-        const circle = await Circle.create({title, description, user_id, members})
+        const circle = await Circle.create({title, description, user_id, members, isPrivate})
         res.status(200).json(circle)
     } catch (error) {
         res.status(400).json({error: error.message})
