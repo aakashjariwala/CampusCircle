@@ -25,10 +25,14 @@ const CIRCLES = [
   ['Hackathon Team', 'Looking for teammates for the spring hackathon.', 'mayac', true, ['mayac']],
 ]
 
+// Days from today to the next of these weekdays (0 is Sunday), so the game is on a Friday whenever the demo starts.
+// In UTC, because that's how the app shows event dates.
+const daysTo = (...weekdays) => [1, 2, 3, 4, 5, 6, 7].find((d) => weekdays.includes((new Date().getUTCDay() + d) % 7))
+
 const EVENTS = [
-  ['Friday League Game', 'Week 6 matchup. Bring a white and a dark shirt.', 'Intramural Soccer', 2, '6:00 PM', 'Intramural Fields', ['alexr', 'samokafor']],
+  ['Friday League Game', 'Week 6 matchup. Bring a white and a dark shirt.', 'Intramural Soccer', daysTo(5), '6:00 PM', 'Intramural Fields', ['alexr', 'samokafor']],
   ['Midterm Review', 'Going over the practice exam together.', 'CS 307 Study Group', 3, '7:00 PM', 'Lawson 1142', ['alexr', 'mayac', 'priyap']],
-  ['Bouldering Night', 'New routes just went up.', 'Climbing Crew', 1, '8:00 PM', 'Co-Rec Climbing Wall', ['mayac']],
+  ['Bouldering Night', 'New routes just went up.', 'Climbing Crew', daysTo(2, 4), '8:00 PM', 'Co-Rec Climbing Wall', ['mayac']],
 ]
 
 // Direct messages: [from, to, text]
